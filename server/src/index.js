@@ -5,11 +5,12 @@ import { WebSocketServer } from 'ws';
 import { nextBall, ballsSince } from './simulator.js';
 import { MongoClient } from 'mongodb';
 import { restore } from './simulator.js';
-
-let col;
+import { authRoutes } from './auth.js';
+let col,db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
   col = client.db().collection('balls');
+  db = client.db();
   const old = await col.find({}, { projection: { _id: 0 } })
     .sort({ seq: -1 }).limit(2000).toArray();
   restore(old.reverse());
@@ -18,7 +19,7 @@ if (process.env.MONGODB_URI) {
 const app = express();
 app.use(cors());
 app.use(express.json());
-
+if (db) await authRoutes(app, db);
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/api/matches', (req, res) =>
   res.json({ matches: [{ id: 'demo', status: 'live' }] }));
