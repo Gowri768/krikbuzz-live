@@ -6,6 +6,7 @@ const WS = 'wss://krikbuzz-live-8qkp.onrender.com/ws?matchId=demo';
 
 export default function App() {
   const [balls, setBalls] = useState([]);
+  const [lines, setLines] = useState({});
   const last = useRef(0);
 
   useEffect(() => {
@@ -14,6 +15,10 @@ export default function App() {
       ws = new WebSocket(`${WS}&since=${last.current}`);
       ws.onmessage = (e) => {
         const b = JSON.parse(e.data);
+        if (b.type === 'commentary') {
+          setLines(l => ({ ...l, [b.seq]: b.text }));
+          return;
+        }
         if (b.type !== 'ball') {
           window.dispatchEvent(new CustomEvent('chat', { detail: b }));
           return;
@@ -43,6 +48,7 @@ export default function App() {
         {balls.map(b => (
           <li key={b.seq}>
             {b.over}.{b.ball}: {b.wicket ? 'WICKET' : `${b.totalRuns} run(s)`} {b.extra}
+            <div>{lines[b.seq]}</div>
           </li>
         ))}
       </ul>

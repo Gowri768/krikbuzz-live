@@ -9,7 +9,7 @@ import { authRoutes } from './auth.js';
 import { predictionRoutes } from './predictions.js';
 import { chatRoutes } from './chat.js';
 import { askRoute } from './ask.js';
-
+import { comment } from './commentary.js';
 let col, db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
@@ -64,6 +64,7 @@ setInterval(() => {
   col?.insertOne({ ...ball }).catch(console.error);
   settle?.(ball)?.catch(console.error);
   broadcast(ball);
+  comment(ball, wss.clients.size, broadcast);
 }, 2500);
 
 const PORT = process.env.PORT || 4000;
