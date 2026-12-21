@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Panel from './Panel.jsx';
 import Chat from './Chat.jsx';
+import Ask from './Ask.jsx';
 const WS = 'wss://krikbuzz-live-8qkp.onrender.com/ws?matchId=demo';
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
       <p>Run rate: {s.runRate} {s.target && `| Target: ${s.target}`}</p>
       <Panel />
       <Chat />
+      <Ask />
       <ul>
         {balls.map(b => (
           <li key={b.seq}>
