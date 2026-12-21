@@ -52,3 +52,4 @@ export function restore(old) {
   seq = old.at(-1).seq;
   loop = old.at(-1).loop + 1;
 }
+export const state = () => ({ loop, innings, legal });

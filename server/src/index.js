@@ -7,6 +7,7 @@ import { MongoClient } from 'mongodb';
 import { restore } from './simulator.js';
 import { authRoutes } from './auth.js';
 import { fileURLToPath } from 'url';
+import { predictionRoutes } from './predictions.js';
 let col,db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
@@ -22,6 +23,8 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(fileURLToPath(new URL('../../client/dist', import.meta.url))));
 if (db) await authRoutes(app, db);
+let settle;
+if (db) settle = await predictionRoutes(app, db);
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/api/matches', (req, res) =>
   res.json({ matches: [{ id: 'demo', status: 'live' }] }));
@@ -47,6 +50,7 @@ wss.on('connection', (socket, req) => {
 setInterval(() => {
   const ball = nextBall();
 col?.insertOne({ ...ball }).catch(console.error);
+settle?.(ball)?.catch(console.error);
 const msg = JSON.stringify(ball);
   for (const client of wss.clients) {
     if (client.matchId === 'demo' && client.readyState === 1) client.send(msg);
