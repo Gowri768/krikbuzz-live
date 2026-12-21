@@ -3,7 +3,18 @@ import cors from 'cors';
 import { createServer } from 'http';
 import { WebSocketServer } from 'ws';
 import { nextBall, ballsSince } from './simulator.js';
+import { MongoClient } from 'mongodb';
+import { restore } from './simulator.js';
 
+let col;
+if (process.env.MONGODB_URI) {
+  const client = await new MongoClient(process.env.MONGODB_URI).connect();
+  col = client.db().collection('balls');
+  const old = await col.find({}, { projection: { _id: 0 } })
+    .sort({ seq: -1 }).limit(2000).toArray();
+  restore(old.reverse());
+  console.log('MongoDB connected');
+}
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -31,7 +42,9 @@ wss.on('connection', (socket, req) => {
 });
 
 setInterval(() => {
-  const msg = JSON.stringify(nextBall());
+  const ball = nextBall();
+col?.insertOne({ ...ball }).catch(console.error);
+const msg = JSON.stringify(ball);
   for (const client of wss.clients) {
     if (client.matchId === 'demo' && client.readyState === 1) client.send(msg);
   }

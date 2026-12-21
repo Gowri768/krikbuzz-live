@@ -46,3 +46,9 @@ export function nextBall() {
 }
 
 export const ballsSince = (since) => balls.filter(b => b.seq > since);
+export function restore(old) {
+  if (!old.length) return;
+  balls.push(...old);
+  seq = old.at(-1).seq;
+  loop = old.at(-1).loop + 1;
+}
