@@ -6,6 +6,7 @@ import { nextBall, ballsSince } from './simulator.js';
 import { MongoClient } from 'mongodb';
 import { restore } from './simulator.js';
 import { authRoutes } from './auth.js';
+import { fileURLToPath } from 'url';
 let col,db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
@@ -19,6 +20,7 @@ if (process.env.MONGODB_URI) {
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.static(fileURLToPath(new URL('../../client/dist', import.meta.url))));
 if (db) await authRoutes(app, db);
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/api/matches', (req, res) =>
