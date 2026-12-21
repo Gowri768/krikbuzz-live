@@ -31,8 +31,7 @@ export function askRoute(app) {
       })
     });
     if (!r.ok) console.log('Ask failed:', r.status, await r.clone().text());
-    if (!r.ok) return res.status(503).json({ error: 'AI busy, try again' });
-    const d = await r.json();
+    if (!r.ok) return res.status(503).json({ error: `AI error ${r.status}` });
     res.json({ answer: d.choices[0].message.content });
   });
 }
