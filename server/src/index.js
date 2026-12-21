@@ -10,6 +10,7 @@ import { predictionRoutes } from './predictions.js';
 import { chatRoutes } from './chat.js';
 import { askRoute } from './ask.js';
 import { comment } from './commentary.js';
+import jwt from 'jsonwebtoken';
 let col, db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
@@ -59,13 +60,23 @@ wss.on('connection', (socket, req) => {
   }
 });
 
-setInterval(() => {
+function tick() {
   const ball = nextBall();
   col?.insertOne({ ...ball }).catch(console.error);
   settle?.(ball)?.catch(console.error);
   broadcast(ball);
   comment(ball, wss.clients.size, broadcast);
-}, 2500);
+  return ball;
+}
+setInterval(tick, 2500);
 
+app.post('/api/matches/:id/simulate', (req, res) => {
+  let user;
+  try { user = jwt.verify(req.headers.authorization?.split(' ')[1], process.env.JWT_SECRET); }
+  catch { return res.status(401).json({ error: 'Login required' }); }
+  if (user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' });
+  res.json({ ball: tick() });
+});
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => console.log(`Server on ${PORT}`));
