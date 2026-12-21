@@ -7,14 +7,16 @@ async function isAbusive(text) {
     body: JSON.stringify({
       model: 'openai/gpt-oss-20b', reasoning_effort: 'low', temperature: 0,
       messages: [
-        { role: 'system', content: 'You moderate cricket fan chat in any language. Reply only BLOCK for abuse, hate or threats, otherwise ALLOW.' },
+        { role: 'system', content: 'You moderate cricket fan chat. Normal cheering, praise and criticism of play are fine. Reply with one word: BLOCK only for insults, slurs, hate or threats, otherwise ALLOW.' },
         { role: 'user', content: text }
       ]
     })
   });
   if (!r.ok) throw new Error(`Groq ${r.status}`);
   const d = await r.json();
-  return d.choices[0].message.content.includes('BLOCK');
+  const out = d.choices[0].message.content.trim().toUpperCase();
+  console.log('Moderation:', out);
+  return out.startsWith('BLOCK');
 }
 
 export function chatRoutes(app, db, broadcast) {
