@@ -12,6 +12,10 @@ export default function App() {
       ws = new WebSocket(`${WS}&since=${last.current}`);
       ws.onmessage = (e) => {
         const b = JSON.parse(e.data);
+        if (b.type !== 'ball') {
+          window.dispatchEvent(new CustomEvent('chat', { detail: b }));
+          return;
+        }
         if (b.seq <= last.current) return;
         last.current = b.seq;
         setBalls(list => [b, ...list].slice(0, 12));
@@ -25,7 +29,7 @@ export default function App() {
   const s = balls[0]?.score;
   if (!s) return <p>Connecting...</p>;
 
-    return (
+  return (
     <main>
       <h1>Krikbuzz Live</h1>
       <h2>{s.runs}/{s.wickets} ({s.overs})</h2>

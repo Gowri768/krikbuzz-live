@@ -2,29 +2,35 @@ import express from 'express';
 import cors from 'cors';
 import { createServer } from 'http';
 import { WebSocketServer } from 'ws';
-import { nextBall, ballsSince } from './simulator.js';
-import { MongoClient } from 'mongodb';
-import { restore } from './simulator.js';
-import { authRoutes } from './auth.js';
 import { fileURLToPath } from 'url';
+import { MongoClient } from 'mongodb';
+import { nextBall, ballsSince, restore } from './simulator.js';
+import { authRoutes } from './auth.js';
 import { predictionRoutes } from './predictions.js';
-let col,db;
+import { chatRoutes } from './chat.js';
+
+let col, db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
-  col = client.db().collection('balls');
   db = client.db();
+  col = db.collection('balls');
   const old = await col.find({}, { projection: { _id: 0 } })
     .sort({ seq: -1 }).limit(2000).toArray();
   restore(old.reverse());
   console.log('MongoDB connected');
 }
+
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.static(fileURLToPath(new URL('../../client/dist', import.meta.url))));
-if (db) await authRoutes(app, db);
+
 let settle;
-if (db) settle = await predictionRoutes(app, db);
+if (db) {
+  await authRoutes(app, db);
+  settle = await predictionRoutes(app, db);
+}
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/api/matches', (req, res) =>
   res.json({ matches: [{ id: 'demo', status: 'live' }] }));
@@ -36,12 +42,16 @@ app.get('/api/matches/:id/balls', (req, res) => {
 const server = createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
+const broadcast = (m) => wss.clients.forEach(c => {
+  if (c.matchId === m.matchId && c.readyState === 1) c.send(JSON.stringify(m));
+});
+if (db) chatRoutes(app, db, broadcast);
+
 wss.on('connection', (socket, req) => {
   const params = new URL(req.url, 'http://localhost').searchParams;
   if (params.get('matchId') !== 'demo') return socket.close(1008, 'Unknown match');
   socket.matchId = 'demo';
-  // Missed balls go first. Node runs this without interruption,
-  // so no live ball can slip in between.
+  // Missed balls go first, before any live ball
   for (const b of ballsSince(Number(params.get('since')) || 0)) {
     socket.send(JSON.stringify(b));
   }
@@ -49,12 +59,9 @@ wss.on('connection', (socket, req) => {
 
 setInterval(() => {
   const ball = nextBall();
-col?.insertOne({ ...ball }).catch(console.error);
-settle?.(ball)?.catch(console.error);
-const msg = JSON.stringify(ball);
-  for (const client of wss.clients) {
-    if (client.matchId === 'demo' && client.readyState === 1) client.send(msg);
-  }
+  col?.insertOne({ ...ball }).catch(console.error);
+  settle?.(ball)?.catch(console.error);
+  broadcast(ball);
 }, 2500);
 
 const PORT = process.env.PORT || 4000;
