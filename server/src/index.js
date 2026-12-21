@@ -8,6 +8,7 @@ import { nextBall, ballsSince, restore } from './simulator.js';
 import { authRoutes } from './auth.js';
 import { predictionRoutes } from './predictions.js';
 import { chatRoutes } from './chat.js';
+import { askRoute } from './ask.js';
 
 let col, db;
 if (process.env.MONGODB_URI) {
@@ -25,6 +26,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(fileURLToPath(new URL('../../client/dist', import.meta.url))));
 
+askRoute(app);
 let settle;
 if (db) {
   await authRoutes(app, db);
