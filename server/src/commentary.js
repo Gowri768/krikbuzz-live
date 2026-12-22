@@ -4,12 +4,12 @@ let queue = [], busy = false, waitUntil = 0;
 const keyOf = ({ batter, batRuns, extra, wicket }) => JSON.stringify({ batter, batRuns, extra, wicket });
 
 export function comment(ball, viewers, broadcast) {
-  if (!viewers) return;
-  const send = (text) => broadcast({ type: 'commentary', matchId: ball.matchId, seq: ball.seq, text });
+  const plain = `${ball.batter}: ${ball.wicket ? 'OUT!' : `${ball.batRuns} run(s)`} ${ball.extra ?? ''}`;
   const key = keyOf(ball);
-  if (cache.has(key)) return send(cache.get(key));
-
-  send(`${ball.batter}: ${ball.wicket ? 'OUT!' : `${ball.batRuns} run(s)`} ${ball.extra ?? ''}`);
+  ball.commentary = cache.get(key) ?? plain; // replayed balls carry this
+  if (!viewers) return;
+  broadcast({ type: 'commentary', matchId: ball.matchId, seq: ball.seq, text: ball.commentary });
+  if (cache.has(key)) return;
   if (!queue.includes(key)) queue.push(key);
   if (queue.length >= 5 && !busy && Date.now() > waitUntil) generate(queue.splice(0, 5));
 }

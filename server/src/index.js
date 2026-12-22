@@ -62,10 +62,10 @@ wss.on('connection', (socket, req) => {
 
 function tick() {
   const ball = nextBall();
+  comment(ball, wss.clients.size, broadcast); // first, so the ball carries its commentary
   col?.insertOne({ ...ball }).catch(console.error);
   settle?.(ball)?.catch(console.error);
   broadcast(ball);
-  comment(ball, wss.clients.size, broadcast);
   return ball;
 }
 setInterval(tick, 2500);
