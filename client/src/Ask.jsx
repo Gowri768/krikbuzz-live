@@ -15,8 +15,13 @@ export default function Ask() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q })
       });
-      const d = await r.json();
-      setAnswer(d.answer ?? d.error);
+      if (!r.ok) {
+  const t = await r.text();
+  setAnswer(`Error ${r.status}: ${t.slice(0, 120)}`);
+  return;
+}
+const d = await r.json();
+setAnswer(d.answer);
     } catch {
       setAnswer('Network error, try again');
     }

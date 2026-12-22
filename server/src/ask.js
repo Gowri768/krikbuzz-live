@@ -19,19 +19,28 @@ export function askRoute(app) {
   app.post('/api/matches/:id/ask', async (req, res) => {
     const question = String(req.body?.question ?? '').slice(0, 200);
     if (!question) return res.status(400).json({ error: 'Question required' });
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-      body: JSON.stringify({
-        model: 'openai/gpt-oss-20b', reasoning_effort: 'low', temperature: 0,
-        messages: [
-          { role: 'system', content: `Answer in one sentence using only this match data: ${JSON.stringify(facts())}. Never invent numbers. If the data cannot answer, say "I can't answer that from the match data."` },
-          { role: 'user', content: question }
-        ]
-      })
-    });
-    if (!r.ok) console.log('Ask failed:', r.status, await r.clone().text());
-    if (!r.ok) return res.status(503).json({ error: `AI error ${r.status}` });
-    res.json({ answer: d.choices[0].message.content });
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        signal: AbortSignal.timeout(8000),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+        body: JSON.stringify({
+          model: 'openai/gpt-oss-20b', reasoning_effort: 'low', temperature: 0,
+          messages: [
+            { role: 'system', content: `Answer in one sentence using only this match data: ${JSON.stringify(facts())}. Never invent numbers. If the data cannot answer, say "I can't answer that from the match data."` },
+            { role: 'user', content: question }
+          ]
+        })
+      });
+      if (!r.ok) {
+        console.log('Ask failed:', r.status, await r.text());
+        return res.status(503).json({ error: `AI error ${r.status}` });
+      }
+      const d = await r.json();
+      res.json({ answer: d.choices[0].message.content });
+    } catch (e) {
+      console.error('Ask crashed:', e.message);
+      res.status(503).json({ error: 'AI busy, try again' });
+    }
   });
 }
