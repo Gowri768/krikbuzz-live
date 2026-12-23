@@ -4,19 +4,21 @@ import { createServer } from 'http';
 import { WebSocketServer } from 'ws';
 import { fileURLToPath } from 'url';
 import { MongoClient } from 'mongodb';
+import jwt from 'jsonwebtoken';
 import { nextBall, ballsSince, restore } from './simulator.js';
 import { authRoutes } from './auth.js';
 import { predictionRoutes } from './predictions.js';
 import { chatRoutes } from './chat.js';
 import { askRoute } from './ask.js';
 import { comment } from './commentary.js';
-import jwt from 'jsonwebtoken';
+
 let col, db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
   db = client.db();
   col = db.collection('balls');
-  const old = await col.find({}, { projection: { _id: 0 } })
+  await col.createIndex({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 3600 });
+  const old = await col.find({}, { projection: { _id: 0, createdAt: 0 } })
     .sort({ seq: -1 }).limit(2000).toArray();
   restore(old.reverse());
   console.log('MongoDB connected');
@@ -63,7 +65,7 @@ wss.on('connection', (socket, req) => {
 function tick() {
   const ball = nextBall();
   comment(ball, wss.clients.size, broadcast); // first, so the ball carries its commentary
-  col?.insertOne({ ...ball }).catch(console.error);
+  col?.insertOne({ ...ball, createdAt: new Date() }).catch(console.error);
   settle?.(ball)?.catch(console.error);
   broadcast(ball);
   return ball;
@@ -78,5 +80,6 @@ app.post('/api/matches/:id/simulate', (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' });
   res.json({ ball: tick() });
 });
+
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => console.log(`Server on ${PORT}`));

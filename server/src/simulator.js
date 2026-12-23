@@ -43,6 +43,7 @@ export function nextBall() {
     }
   };
   balls.push(ball);
+  if (balls.length > 20000) balls.splice(0, balls.length - 20000);
 
   if (wicket) striker = nextIn++;
   else if (batRuns % 2) [striker, other] = [other, striker];
