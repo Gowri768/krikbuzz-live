@@ -2,12 +2,28 @@ import { useEffect, useRef, useState } from 'react';
 import Panel from './Panel.jsx';
 import Chat from './Chat.jsx';
 import Ask from './Ask.jsx';
-const WS = 'wss://krikbuzz-live-8qkp.onrender.com/ws?matchId=demo';
+const WS = `${location.protocol === 'https:' ? 'wss' : 'ws'}://krikbuzz-live-8qkp.onrender.com/ws?matchId=demo`;
+
+const saved = () => {
+  try { return JSON.parse(localStorage.getItem('balls')) ?? []; } catch { return []; }
+};
 
 export default function App() {
-  const [balls, setBalls] = useState([]);
+  const [balls, setBalls] = useState(saved);
   const [lines, setLines] = useState({});
-  const last = useRef(0);
+  const [online, setOnline] = useState(navigator.onLine);
+  const last = useRef(balls[0]?.seq ?? 0);
+
+  useEffect(() => {
+    const up = () => setOnline(true), down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
+  }, []);
+
+  useEffect(() => {
+    try { localStorage.setItem('balls', JSON.stringify(balls)); } catch { /* storage full or blocked */ }
+  }, [balls]);
 
   useEffect(() => {
     let ws, timer, stop = false;
@@ -39,6 +55,7 @@ export default function App() {
   return (
     <main>
       <h1>Krikbuzz Live</h1>
+      {!online && <p role="status">Offline: showing the last score</p>}
       <h2>{s.runs}/{s.wickets} ({s.overs})</h2>
       <p>Run rate: {s.runRate} {s.target && `| Target: ${s.target}`}</p>
       <Panel />
@@ -48,7 +65,7 @@ export default function App() {
         {balls.map(b => (
           <li key={b.seq}>
             {b.over}.{b.ball}: {b.wicket ? 'WICKET' : `${b.totalRuns} run(s)`} {b.extra}
-            <div>{lines[b.seq]}</div>
+            <div>{lines[b.seq] ?? b.commentary}</div>
           </li>
         ))}
       </ul>
