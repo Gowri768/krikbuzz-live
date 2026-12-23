@@ -80,6 +80,11 @@ app.post('/api/matches/:id/simulate', (req, res) => {
   if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' });
   res.json({ ball: tick() });
 });
-
+process.on('unhandledRejection', (e) => console.error('Unhandled rejection:', e));
+process.on('uncaughtException', (e) => console.error('Uncaught exception:', e));
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Server error' });
+});
 const PORT = process.env.PORT || 4000;
 server.listen(PORT, () => console.log(`Server on ${PORT}`));
