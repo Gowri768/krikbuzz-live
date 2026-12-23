@@ -14,7 +14,12 @@ export default function App() {
   const [summary, setSummary] = useState(null);
   const [online, setOnline] = useState(navigator.onLine);
   const last = useRef(balls[0]?.seq ?? 0);
-
+  useEffect(() => {
+  fetch('https://krikbuzz-live-8qkp.onrender.com/api/matches/demo/summary')
+    .then(r => r.json())
+    .then(d => d.summary && setSummary(d.summary))
+    .catch(() => {});
+}, []);
   useEffect(() => {
     const up = () => setOnline(true), down = () => setOnline(false);
     window.addEventListener('online', up);
