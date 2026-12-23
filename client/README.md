@@ -1,16 +1,67 @@
-# React + Vite
+# Krikbuzz Live
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A real-time cricket match centre with AI: live scoreboard, ball-by-ball feed, predictions, leaderboard, fan chat and "Ask the match".
 
-Currently, two official plugins are available:
+**Live app:** https://krikbuzz-live-8qkp.onrender.com
+**Architecture:** see [ARCHITECTURE.md](ARCHITECTURE.md)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Test logins
+| Role | Email | Password |
+|---|---|---|
+| Fan | you@example.com | test1234 |
+| Admin | admin@krikbuzz.test | Krik@2026admin |
 
-## React Compiler
+## Tech stack
+React (Vite), Node.js with Express, `ws` WebSockets, MongoDB Atlas, Groq (gpt-oss) for AI. Hosted on Render. UptimeRobot keeps the free server awake.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
+1. Server: `cd server`, `npm install`, copy `.env.example` to `.env` and fill it, then `npm start`
+2. Client: `cd client`, `npm install`, `npm run dev` (it connects to the live server)
+3. Tests: `cd server`, `node --test` (needs internet, it also calls the live API)
 
-## Expanding the ESLint configuration
+## Environment variables (`.env.example`)
+`MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `GROQ_API_KEY`
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Feature status
+| Requirement | Status |
+|---|---|
+| M1 Auth and roles (fan, admin enforced on the server) | Done |
+| M2 Live feed (sequence numbers, scoreboard, legal-ball overs, run rate) | Done |
+| M3 Realtime (WebSocket fan-out, reconnect replay with `since`) | Done |
+| M4 Predictions (one per fan per over, locked, scored, leaderboard) | Done |
+| M5 Fan chat (realtime, 5 messages per 10 s, AI moderation returns 422) | Done |
+| M6 AI (commentary per ball, "Ask the match" from stored data only) | Done |
+| M7 Product quality (mobile UI, loading and error messages) | Done |
+| G1 Scale WebSocket hub with Redis pub/sub | Not done |
+| G2 AI innings summary with 3 highlights | Done |
+| Bonus: offline PWA scorecard | Done |
+| Bonus: push notifications, voice "Ask the match" | Not done |
+
+## API contract
+- `GET /api/health`
+- `POST /api/auth/signup`, `POST /api/auth/login` (return `{ token, user }`, Bearer auth)
+- `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`
+- WebSocket `/ws?matchId=<id>&since=<seq>`
+- `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard`
+- `POST /api/matches/:id/chat`, `POST /api/matches/:id/ask`
+- `POST /api/matches/:id/simulate` (admin only)
+- `GET /api/matches/:id/summary`
+
+## Demo match
+Match id `demo` is always live. A simulator creates a ball every 2.5 seconds and loops forever. The ball data is simulated, not from a real match.
+
+## How the AI is kept honest
+- "Ask the match" gets only stats computed on the server from stored balls, and must say it can't answer when the data is not enough.
+- Commentary uses only the data of each ball. It is batched and cached to stay inside the free AI limit, and falls back to plain text if the AI fails.
+- Innings summary highlights are rejected if they contain a number that is not in the stats, and plain facts are shown instead.
+
+## Known limits
+- One server instance. More would need Redis pub/sub.
+- Only the last 2,000 balls are replayed after a restart, and balls older than 7 days are deleted.
+- The free AI plan has rate limits. When it is reached, commentary falls back to plain text and Ask or chat may show "AI busy".
+
+## AI usage log
+- 21 Dec: Used Claude to plan the project and write the server, client and deployment steps. I set up the repo, deployed, debugged and tested it.
+- 22 Dec: Used Claude to fix Ask the match, commentary for replayed balls, AI rate limits, memory caps and error handling.
+- 23 Dec: Used Claude to add contract tests, the offline PWA and the AI innings summary.
+- In the app: Groq (gpt-oss) for chat moderation, commentary, Ask the match and summaries.
