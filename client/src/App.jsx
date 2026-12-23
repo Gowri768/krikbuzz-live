@@ -11,6 +11,7 @@ const saved = () => {
 export default function App() {
   const [balls, setBalls] = useState(saved);
   const [lines, setLines] = useState({});
+  const [summary, setSummary] = useState(null);
   const [online, setOnline] = useState(navigator.onLine);
   const last = useRef(balls[0]?.seq ?? 0);
 
@@ -31,6 +32,7 @@ export default function App() {
       ws = new WebSocket(`${WS}&since=${last.current}`);
       ws.onmessage = (e) => {
         const b = JSON.parse(e.data);
+        if (b.type === 'summary') { setSummary(b); return; }
         if (b.type === 'commentary') {
           setLines(l => ({ ...l, [b.seq]: b.text }));
           return;
@@ -58,6 +60,12 @@ export default function App() {
       {!online && <p role="status">Offline: showing the last score</p>}
       <h2>{s.runs}/{s.wickets} ({s.overs})</h2>
       <p>Run rate: {s.runRate} {s.target && `| Target: ${s.target}`}</p>
+      {summary && (
+  <section>
+    <h3>Innings {summary.innings} summary</h3>
+    <ul>{summary.highlights.map((h, i) => <li key={i}>{h}</li>)}</ul>
+  </section>
+)}
       <Panel />
       <Chat />
       <Ask />

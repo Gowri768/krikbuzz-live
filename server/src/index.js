@@ -5,13 +5,13 @@ import { WebSocketServer } from 'ws';
 import { fileURLToPath } from 'url';
 import { MongoClient } from 'mongodb';
 import jwt from 'jsonwebtoken';
-import { nextBall, ballsSince, restore } from './simulator.js';
+import { nextBall, ballsSince, restore, state} from './simulator.js';
 import { authRoutes } from './auth.js';
 import { predictionRoutes } from './predictions.js';
 import { chatRoutes } from './chat.js';
 import { askRoute } from './ask.js';
 import { comment } from './commentary.js';
-
+import { summarize, latestSummary } from './summary.js';
 let col, db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
@@ -68,10 +68,12 @@ function tick() {
   col?.insertOne({ ...ball, createdAt: new Date() }).catch(console.error);
   settle?.(ball)?.catch(console.error);
   broadcast(ball);
+    const after = state();
+  if (after.innings !== ball.innings || after.loop !== ball.loop) summarize(ball, broadcast).catch(console.error);
   return ball;
 }
 setInterval(tick, 2500);
-
+app.get('/api/matches/:id/summary', (req, res) => res.json({ summary: latestSummary() }));
 app.post('/api/matches/:id/simulate', (req, res) => {
   let user;
   try { user = jwt.verify(req.headers.authorization?.split(' ')[1], process.env.JWT_SECRET); }
