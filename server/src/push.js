@@ -1,5 +1,5 @@
-import webpush from 'web-push';
-
+import * as wp from 'web-push';
+const webpush = wp.default ?? wp;
 export function pushRoutes(app, db) {
   const subs = db.collection('push_subscriptions');
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
