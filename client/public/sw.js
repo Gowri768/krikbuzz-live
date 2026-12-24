@@ -13,7 +13,12 @@ self.addEventListener('fetch', (e) => {
   );
 });
 self.addEventListener('push', (e) => {
-  const d = e.data ? e.data.json() : { title: 'Krikbuzz Live', body: 'Wicket!' };
+  let d = { title: 'Krikbuzz Live', body: 'Wicket!' };
+  try {
+    if (e.data) d = e.data.json();
+  } catch {
+    d.body = e.data.text();
+  }
   e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: '/icon.svg' }));
 });
 self.addEventListener('notificationclick', (e) => {
