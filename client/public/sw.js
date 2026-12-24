@@ -12,3 +12,11 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => self.caches.match(e.request).then((r) => r || self.caches.match('/')))
   );
 });
+self.addEventListener('push', (e) => {
+  const d = e.data ? e.data.json() : { title: 'Krikbuzz Live', body: 'Wicket!' };
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: '/icon.svg' }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.openWindow('/'));
+});

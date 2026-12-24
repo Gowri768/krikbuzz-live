@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import Panel from './Panel.jsx';
 import Chat from './Chat.jsx';
 import Ask from './Ask.jsx';
+import Notify from './Notify.jsx';
+
 const WS = `${location.protocol === 'https:' ? 'wss' : 'ws'}://krikbuzz-live-8qkp.onrender.com/ws?matchId=demo`;
 
 const saved = () => {
@@ -72,6 +74,7 @@ export default function App() {
   </section>
 )}
       <Panel />
+      <Notify />
       <Chat />
       <Ask />
       <ul>
