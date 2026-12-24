@@ -35,7 +35,8 @@ React (Vite), Node.js with Express, `ws` WebSockets, MongoDB Atlas, Groq (gpt-os
 | G1 Scale WebSocket hub with Redis pub/sub | Not done |
 | G2 AI innings summary with 3 highlights | Done |
 | Bonus: offline PWA scorecard | Done |
-| Bonus: push notifications, voice "Ask the match" | Not done |
+| Bonus: voice "Ask the match" (Chrome or Edge, uses browser speech recognition) | Done |
+| Bonus: push notifications for wickets | Not done |
 
 ## API contract
 - `GET /api/health`
@@ -60,7 +61,7 @@ Match id `demo` is always live. A simulator creates a ball every 2.5 seconds and
 - Only the last 2,000 balls are replayed after a restart, and balls older than 7 days are deleted.
 - The free AI plan has rate limits. When it is reached, commentary falls back to plain text.
 - When the AI limit is reached, chat uses a basic word filter and Ask answers only simple questions from the stored stats.
-
+- Voice input needs Chrome or Edge and an internet connection, because the browser sends the audio to its speech service.
 ## AI usage log
 - 21 Dec: Used Claude to plan the project and write the server, client and deployment steps. I set up the repo, deployed, debugged and tested it.
 - 22 Dec: Used Claude to fix Ask the match, commentary for replayed balls, AI rate limits, memory caps and error handling.
