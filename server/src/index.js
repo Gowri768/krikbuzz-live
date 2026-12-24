@@ -12,6 +12,7 @@ import { chatRoutes } from './chat.js';
 import { askRoute } from './ask.js';
 import { comment } from './commentary.js';
 import { summarize, latestSummary } from './summary.js';
+import { pushRoutes } from './push.js';
 let col, db;
 if (process.env.MONGODB_URI) {
   const client = await new MongoClient(process.env.MONGODB_URI).connect();
@@ -30,10 +31,11 @@ app.use(express.json());
 app.use(express.static(fileURLToPath(new URL('../../client/dist', import.meta.url))));
 
 askRoute(app);
-let settle;
+let settle,notify;
 if (db) {
   await authRoutes(app, db);
   settle = await predictionRoutes(app, db);
+  notify = pushRoutes(app, db);
 }
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
@@ -70,6 +72,7 @@ function tick() {
   broadcast(ball);
     const after = state();
   if (after.innings !== ball.innings || after.loop !== ball.loop) summarize(ball, broadcast).catch(console.error);
+  if (ball.wicket) notify?.(ball).catch(console.error);
   return ball;
 }
 setInterval(tick, 2500);
