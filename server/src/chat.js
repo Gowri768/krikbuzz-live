@@ -1,5 +1,8 @@
 import jwt from 'jsonwebtoken';
 
+const BAD = /\b(idiot|stupid|fuck|shit|bastard|bitch|asshole|kill you|loser)\b/i;
+const localCheck = (t) => BAD.test(t);
+
 async function isAbusive(text) {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -33,12 +36,12 @@ export function chatRoutes(app, db, broadcast) {
 
     const text = String(req.body?.text ?? '').trim().slice(0, 200);
     if (!text) return res.status(400).json({ error: 'Empty message' });
-    try {
-      if (await isAbusive(text)) return res.status(422).json({ error: 'Message blocked' });
-    } catch (e) {
-      console.error(e.message);
-      return res.status(503).json({ error: 'Chat busy, try again' });
-    }
+
+    let blocked;
+    try { blocked = await isAbusive(text); }
+    catch (e) { console.error(e.message); blocked = localCheck(text); }
+    if (blocked) return res.status(422).json({ error: 'Message blocked' });
+
     const msg = { type: 'chat', matchId: req.params.id, name: user.name, text, at: now };
     await db.collection('chat').insertOne({ ...msg });
     broadcast(msg);
