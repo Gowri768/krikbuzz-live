@@ -10,7 +10,7 @@ const toKey = (b64) => {
 export default function Notify() {
   const [msg, setMsg] = useState('');
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-  if (!supported) return null;
+    if (!supported) return <section><p role="status">Wicket alerts need Chrome or Edge (not an in-app browser).</p></section>;
 
   const enable = async () => {
     try {
