@@ -19,7 +19,12 @@ self.addEventListener('push', (e) => {
   } catch {
     d.body = e.data.text();
   }
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, icon: '/icon.svg' }));
+     e.waitUntil(self.registration.showNotification(d.title, {
+    body: d.body,
+    icon: '/icon.svg',
+    tag: 'wicket',
+    renotify: true
+  }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

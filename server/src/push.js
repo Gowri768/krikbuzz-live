@@ -1,5 +1,6 @@
 import * as wp from 'web-push';
 const webpush = wp.default ?? wp;
+
 export function pushRoutes(app, db) {
   const subs = db.collection('push_subscriptions');
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
@@ -15,9 +16,9 @@ export function pushRoutes(app, db) {
     res.status(201).json({ ok: true });
   });
 
-  let lastSent = 0; // demo wickets fall every minute or so, so send at most one alert per 2 minutes
+  let lastSent = 0; // demo wickets fall every minute or so, so send at most one alert per 10 minutes
   return async function notifyWicket(ball) {
-    if (!ready || Date.now() - lastSent < 120000) return;
+    if (!ready || Date.now() - lastSent < 600000) return;
     lastSent = Date.now();
     const payload = JSON.stringify({
       title: 'WICKET!',
