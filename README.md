@@ -36,7 +36,7 @@ React (Vite), Node.js with Express, `ws` WebSockets, MongoDB Atlas, Groq (gpt-os
 | G2 AI innings summary with 3 highlights | Done |
 | Bonus: offline PWA scorecard | Done |
 | Bonus: voice "Ask the match" (Chrome or Edge, uses browser speech recognition) | Done |
-| Bonus: push notifications for wickets | Not done |
+| Bonus: push notifications for wickets (Chrome or Edge, at most one alert every 2 minutes) | Done |
 
 ## API contract
 - `GET /api/health`
